@@ -59,16 +59,36 @@ def draw_logo(size: int) -> Image.Image:
     d.rectangle([cx + r_ring_in, gy - S * 0.004, cx + r_tooth, gy + S * 0.05], fill=TILE)
 
     # Name across the middle, red with a charcoal outline so it stands off the white shapes
-    font = ImageFont.truetype(str(FONTS / "bahnschrift.ttf"), int(S * 0.128))
-    try:
-        font.set_variation_by_name("Bold")
-    except Exception:
-        pass
+    # UKARAKAS 03.12.2026 - bold weight set through the axes (weight 700, full width); the name-based
+    # call failed silently and left the text regular. Size shrinks until the name fits the tile.
     text = "AKTAŞ GRUP"
-    box = d.textbbox((0, 0), text, font=font, stroke_width=int(S * 0.018))
-    tw, th = box[2] - box[0], box[3] - box[1]
-    tx, ty = cx - tw / 2 - box[0], cy - th / 2 - box[1] + S * 0.005
-    d.text((tx, ty), text, font=font, fill=RED, stroke_width=int(S * 0.018), stroke_fill=TILE)
+    # UKARAKAS 03.12.2026 - letters are placed one by one with extra spacing, so the heavy red stroke
+    # of one letter no longer runs into the next. All charcoal outlines go first, then all red letters.
+    heavy = 0                             # UKARAKAS 03.12.2026 - Segoe UI Black is heavy itself; a faux stroke filled the letter holes
+    outline = int(S * 0.018) + heavy      # charcoal edge around each letter
+    tracking = int(S * 0.008)             # gap added between letters
+
+    def layout(font):
+        widths = [font.getlength(ch) for ch in text]
+        return widths, sum(widths) + tracking * (len(text) - 1) + 2 * outline
+
+    size_px = int(S * 0.14)
+    while True:
+        font = ImageFont.truetype(str(FONTS / "seguibl.ttf"), size_px)
+        widths, total = layout(font)
+        if total <= S * 0.86:
+            break
+        size_px -= 4
+    box = d.textbbox((0, 0), text, font=font)
+    ty = cy - (box[3] - box[1]) / 2 - box[1] + S * 0.005
+    xs, x = [], cx - total / 2 + outline
+    for w in widths:
+        xs.append(x)
+        x += w + tracking
+    for ch, x in zip(text, xs):
+        d.text((x, ty), ch, font=font, fill=TILE, stroke_width=outline, stroke_fill=TILE)
+    for ch, x in zip(text, xs):
+        d.text((x, ty), ch, font=font, fill=RED, stroke_width=heavy, stroke_fill=RED)
 
     return img.resize((size, size), Image.LANCZOS)
 
