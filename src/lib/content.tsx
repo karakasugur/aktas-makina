@@ -42,11 +42,46 @@ export const ContentProvider = ({ children }: { children: ReactNode }) => {
 export const useContent = (): SiteContent => useContext(ContentContext).content;
 export const useSetContent = () => useContext(ContentContext).setContent;
 
+const SITE_URL = "https://www.aktasmakinagrup.com";
+
+/** Creates or updates a <link>/<meta> tag in <head>. */
+const setHeadTag = (selector: string, create: () => HTMLElement, attr: string, value: string) => {
+  let el = document.head.querySelector<HTMLElement>(selector);
+  if (!el) {
+    el = create();
+    document.head.appendChild(el);
+  }
+  el.setAttribute(attr, value);
+};
+
+/** Removes a tag from <head> if it exists. */
+const removeHeadTag = (selector: string) => document.head.querySelector(selector)?.remove();
+
 /** Sets the browser tab title for a page. */
-export const usePageTitle = (title?: string) => {
+// UKARAKAS 03.12.2026 - also sets the page's own canonical URL and og:url. A single canonical
+// pointing at the home page made Google treat every other page as a duplicate (Search Console:
+// "Alternate page with proper canonical tag"). With noIndex the page asks search engines to skip it.
+export const usePageTitle = (title?: string, options: { noIndex?: boolean } = {}) => {
+  const { noIndex = false } = options;
   useEffect(() => {
     document.title = title
       ? `${title} | Aktaş Grup Makina & Klima`
       : "Aktaş Grup - Endüstriyel Makine ve Klima Bakım, Onarım & Satış";
-  }, [title]);
+
+    // "/contact/" and "/contact" are the same page: use one form without the trailing slash
+    const path = window.location.pathname.replace(/\/+$/, "") || "/";
+    const url = SITE_URL + path;
+    setHeadTag('link[rel="canonical"]', () => Object.assign(document.createElement("link"), { rel: "canonical" }), "href", url);
+    setHeadTag('meta[property="og:url"]', () => {
+      const m = document.createElement("meta");
+      m.setAttribute("property", "og:url");
+      return m;
+    }, "content", url);
+
+    if (noIndex) {
+      setHeadTag('meta[name="robots"]', () => Object.assign(document.createElement("meta"), { name: "robots" }), "content", "noindex");
+    } else {
+      removeHeadTag('meta[name="robots"]');
+    }
+  }, [title, noIndex]);
 };

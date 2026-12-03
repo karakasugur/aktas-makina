@@ -144,7 +144,7 @@ const PasswordPanel = ({ onAuthLost }: { onAuthLost: () => void }) => {
 // ---------------- Content editor ----------------
 
 const Admin = () => {
-  usePageTitle("Admin Paneli");
+  usePageTitle("Admin Paneli", { noIndex: true }); // UKARAKAS 03.12.2026 - keep admin out of search
   const setSiteContent = useSetContent();
   const [phase, setPhase] = useState<Phase>("loading");
   const [tab, setTab] = useState<Tab>("content");
